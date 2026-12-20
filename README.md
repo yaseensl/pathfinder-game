@@ -4,7 +4,6 @@ A browser-based maze navigation game built with vanilla JavaScript, HTML5 Canvas
 
 ## 📋 Table of Contents
 - [Features](#features)
-- [Demo](#demo)
 - [Installation](#installation)
 - [How to Play](#how-to-play)
 - [Game Mechanics](#game-mechanics)
