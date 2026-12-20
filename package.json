@@ -1,0 +1,16 @@
+{
+  "name": "pathfinder-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based procedural maze navigation game",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/scripts/game.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

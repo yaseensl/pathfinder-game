@@ -1,4 +1,3 @@
-//Yaseen Zuberi, 924089618, https://github.com/CSC317-F25/assignment-3-yaseensl#
     const game = {
         canvas: null,
         ctx: null,
@@ -9,6 +8,9 @@
         maxHealth: 100,
         timeRemaining: 60,
         timerInterval: null,
+        animationFrame: null,
+        lastFrame: null,
+        accumulator: 0,
         player: {
             x: 1,
             y: 1,
@@ -39,6 +41,7 @@
             document.addEventListener('keyup', (e) => {
                 this.keys[e.key] = false;
             });
+            window.addEventListener('blur', () => { this.keys = {}; });
         },
 
         generateMaze(width, height) {
@@ -47,7 +50,12 @@
             const carve = (x, y) => {
                 const directions = [
                     [0, -2], [2, 0], [0, 2], [-2, 0]
-                ].sort(() => Math.random() - 0.5);
+                ];
+                // Fisher-Yates shuffle gives each direction order equal probability.
+                for (let i = directions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [directions[i], directions[j]] = [directions[j], directions[i]];
+                }
                 maze[y][x] = 0;
 
                 for (let [dx, dy] of directions) {
@@ -75,6 +83,9 @@
         },
 
         setupLevel(){
+            this.stopLoops();
+            this.keys = {};
+            document.getElementById('powerup-status').textContent = '';
             const width = Math.min(19 + this.level, 29);
             const height = Math.min(14 + this.level, 19);
             this.maze = this.generateMaze(width, height);
@@ -109,7 +120,10 @@
 
             this.updateHUD();
             this.startTimer();
-            this.gameLoop();
+            this.lastFrame = null;
+            this.accumulator = 0;
+            this.render();
+            this.animationFrame = requestAnimationFrame(t => this.gameLoop(t));
         },
 
         placeItems(spaces, count){
@@ -137,42 +151,53 @@
             }, 1000);
         },
         
-        gameLoop(){
-             console.log('game loop running, state:', this.state); 
-            if (this.state !== 'playing') return;
+        stopLoops() {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+            if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
+            this.animationFrame = null;
+        },
 
-            this.handleInput();
-            this.checkCollisions();
+        // Fixed 60 Hz simulation; rendering follows the display refresh rate.
+        gameLoop(timestamp) {
+            this.animationFrame = null;
+            if (this.state !== 'playing') return;
+            const step = 1000 / 60;
+            if (this.lastFrame !== null) {
+                this.accumulator += Math.min(timestamp - this.lastFrame, 100);
+            }
+            this.lastFrame = timestamp;
+            while (this.accumulator >= step && this.state === 'playing') {
+                this.handleInput();
+                this.checkCollisions();
+                this.accumulator -= step;
+            }
+            if (this.state !== 'playing') return;
             this.render();
-            requestAnimationFrame(() => this.gameLoop());
+            this.animationFrame = requestAnimationFrame(t => this.gameLoop(t));
         },
 
         handleInput() {
         const speed = this.player.speedBoostTime > 0 ? 0.15 : 0.1;
-        let moved = false;
         
         if (this.keys['ArrowUp'] || this.keys['w'] || this.keys['W']) {
             if (this.canMove(this.player.x, this.player.y - speed)) {
                 this.player.y -= speed;
-                //moved = true;
             }
         }
         if (this.keys['ArrowDown'] || this.keys['s'] || this.keys['S']) {
             if (this.canMove(this.player.x, this.player.y + speed)) {
                 this.player.y += speed;
-                //moved = true;
             }
         }
         if (this.keys['ArrowLeft'] || this.keys['a'] || this.keys['A']) {
             if (this.canMove(this.player.x - speed, this.player.y)) {
                 this.player.x -= speed;
-                //moved = true;
             }
         }
         if (this.keys['ArrowRight'] || this.keys['d'] || this.keys['D']) {
             if (this.canMove(this.player.x + speed, this.player.y)) {
                 this.player.x += speed;
-                //moved = true;
             }
         }
 
@@ -234,7 +259,7 @@
     
     this.traps = this.traps.filter(trap => {
         if (isColliding(trap)) {
-            this.health -= 15;
+            this.health = Math.max(0, this.health - 15);
             this.updateHUD();
             if (this.health <= 0) {
                 this.gameOver('you ran out of health!');
@@ -244,6 +269,8 @@
         return true;
     });
     
+    if (this.state !== 'playing') return;
+
     this.healthPacks = this.healthPacks.filter(pack => {
         if (isColliding(pack)) {
             this.health = Math.min(this.health + 30, this.maxHealth);
@@ -277,7 +304,6 @@
 },
 
     render() {
-    console.log('Rendering maze:', this.maze.length, 'x', this.maze[0]?.length);  
 
         this.ctx.fillStyle = '#1a1a2e';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -319,11 +345,11 @@
                 this.cellSize - 10
             );
             this.ctx.fillStyle = '#ffffff';
-            this.ctx.font = '20px Lucida Console';
+            this.ctx.font = '10px monospace';
             this.ctx.textAlign = 'center';
             this.ctx.fillText('EXIT',
                 this.exit.x * this.cellSize - offsetX + this.cellSize/2,
-                this.exit.y * this.cellSize - offsetY + this.cellSize/2 + 7
+                this.exit.y * this.cellSize - offsetY + this.cellSize/2 + 3
             );
         }
 
@@ -351,9 +377,9 @@
         this.healthPacks.forEach(pack => {
             this.ctx.fillStyle = '#00ff00';
             this.ctx.fillRect(
-                pack.x * this.cellSize - offsetX + 12,
-                pack.y * this.cellSize - offsetY + 8,
-                this.cellSize - 24, 6
+                pack.x * this.cellSize - offsetX + 8,
+                pack.y * this.cellSize - offsetY + this.cellSize/2 - 3,
+                this.cellSize - 16, 6
             );
             this.ctx.fillRect(
                 pack.x * this.cellSize - offsetX + this.cellSize/2 - 3,
@@ -412,15 +438,16 @@
     },
 
     completeLevel(){
+        if (this.state !== 'playing') return;
         this.state = 'levelComplete';
-        clearInterval(this.timerInterval);
+        this.stopLoops();
 
         const timeBonus = this.timeRemaining * 5;
         this.score += timeBonus;
 
         document.getElementById('level-score').textContent = `score: ${this.score}`;
         document.getElementById('time-bonus').textContent = `time bonus: +${timeBonus} points`;
-        document.getElementById('level-score').textContent = `get ready for level: ${this.level + 1}!`;
+        document.getElementById('next-level-info').textContent = `get ready for level: ${this.level + 1}!`;
 
         this.showScreen('levelComplete');
     },
@@ -434,8 +461,9 @@
     },
 
     gameOver(reason){
+        if (this.state !== 'playing') return;
         this.state = 'gameOver';
-        clearInterval(this.timerInterval);
+        this.stopLoops();
 
         document.getElementById('final-score').textContent = `final score: ${this.score}`;
         document.getElementById('levels-completed').textContent = `you completed ${this.level - 1} level(s). ${reason}`;
@@ -449,14 +477,13 @@
 
     returnToMenu(){
         this.state = 'menu';
-        clearInterval(this.timerInterval);
+        this.stopLoops();
         this.showScreen('menu');
     },
 
     showScreen(screen) {
 
-        console.log('showScreen called with:', screen);  // Add this line
-    console.log('Setting state to:', screen === 'game' ? 'playing' : this.state);
+
 
         document.getElementById('menu-screen').classList.add('hidden');
         document.getElementById('game-screen').classList.add('hidden');

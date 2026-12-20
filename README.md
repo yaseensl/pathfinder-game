@@ -9,7 +9,6 @@ A browser-based maze navigation game built with vanilla JavaScript, HTML5 Canvas
 - [Game Mechanics](#game-mechanics)
 - [Technical Details](#technical-details)
 - [Project Structure](#project-structure)
-- [Future Enhancements](#future-enhancements)
 
 ## ✨ Features
 
@@ -27,14 +26,14 @@ A browser-based maze navigation game built with vanilla JavaScript, HTML5 Canvas
 - **Multiple Game States**: Menu, gameplay, level completion, and game over screens
 
 ### Prerequisites
-- Node.js (v12 or higher)
+- Node.js (v18 or higher)
 - npm (comes with Node.js)
 
 ### Setup
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/pathfinder-game.git
+   git clone https://github.com/yaseensl/pathfinder-game.git
    cd pathfinder-game
    ```
 
@@ -45,14 +44,14 @@ A browser-based maze navigation game built with vanilla JavaScript, HTML5 Canvas
 
 3. **Start the server**
    ```bash
-   node server.js
+   npm start
    ```
 
 4. **Open your browser**
    Navigate to `http://localhost:3000`
 
 ### Alternative: Run Without Server
-You can also open `index.html` directly in your browser for a simpler setup, though running through a server is recommended for best performance.
+You can also open `public/index.html` directly in your browser for a simpler setup, though running through a server is recommended for best performance.
 
 ## 🎮 How to Play
 
@@ -82,9 +81,9 @@ The game uses a **recursive backtracking algorithm** to generate unique, solvabl
 
 ### Difficulty Scaling
 As you progress:
-- **Maze Size**: Increases from 19×14 to 29×19 cells
-- **Timer**: Decreases from 90 seconds to 45 seconds minimum
-- **Enemies**: More traps spawn per level (+1 per level)
+- **Maze Size**: Increases from 20×15 to 29×19 cells
+- **Timer**: Decreases from 85 seconds to 45 seconds minimum
+- **Traps**: More traps spawn per level (+1 per level)
 - **Power-ups**: Additional speed boosts and time bonuses unlock
 
 ### Collision Detection
@@ -115,23 +114,22 @@ The game follows an object-oriented approach with a single `game` object contain
 - Level progression logic
 
 ### Performance Optimizations
-- **RequestAnimationFrame**: Smooth 60 FPS rendering loop
+- **RequestAnimationFrame**: Display-synchronized rendering with fixed 60 Hz simulation
 - **Efficient Collision Checks**: Only checks active items
 - **Canvas Clearing**: Strategic use of fillRect for performance
-- **Event Delegation**: Single event listeners for keyboard input
+- **Keyboard Input**: Shared keydown and keyup listeners
 
 ## 📁 Project Structure
 
 ```
 pathfinder-game/
 ├── public/
-│   └── scripts/
-│       └── game.js          # Core game logic
-├── index.html               # Main HTML structure
-├── style.css                # Game styling
-├── server.js                # Express server configuration
-├── package.json             # Node.js dependencies
-└── README.md                # This file
+│   ├── index.html
+│   ├── style.css
+│   └── scripts/game.js
+├── server.js
+├── package.json
+└── README.md
 ```
 
 ## 👤 Author
